@@ -6,7 +6,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from .content import ID_PATTERN, ROOT
+from .content import ROOT, valid_article_id
 from .github import SITE, GitHubError, TransientGitHubError
 
 TERMINAL = {"live", "failed"}
@@ -16,7 +16,8 @@ RETRYING = (
 
 
 def allowed_paths(article_id):
-    if not ID_PATTERN.fullmatch(article_id):
+    # Reserved names such as "events" are site pages, never article bundles.
+    if not valid_article_id(article_id):
         raise ValueError("Invalid article identifier.")
     return {f"{ROOT}/{article_id}/index.md", f"{ROOT}/{article_id}/image.webp"}
 

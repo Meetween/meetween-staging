@@ -34,7 +34,7 @@ from .content import (
     render_body,
 )
 from .github import GitHub, GitHubError, TransientGitHubError
-from .publishing import Publisher, allowed_paths
+from .publishing import TERMINAL, Publisher, allowed_paths
 from .storage import Store
 
 STATIC = Path(__file__).parent / "static"
@@ -109,6 +109,14 @@ def create_app(github=None, data_root=None):
             state.update(store=store, publisher=Publisher(gh, store, login))
         state["identity"] = identity
         return identity
+
+    def published_ids():
+        prefix = ROOT + "/"
+        return {
+            path[len(prefix) :].split("/")[0]
+            for path in gh.tree(gh.head())
+            if path.startswith(prefix) and path.count("/") > prefix.count("/")
+        }
 
     def resources():
         if not state["identity"]:
@@ -440,10 +448,28 @@ def create_app(github=None, data_root=None):
                         return public_job(job)
                     raise ValueError("Draft not found.")
                 data = draft["article"]
-                if not data["article_id"]:
-                    data["article_id"] = new_id(data["title"])
-                    data["date"] = now()
-                    store.save("drafts", key, draft)
+                if not draft["baseline"]:
+                    # Context: A new article's address must not collide with a
+                    # published article or another publication in progress.
+                    # What it does: Choose the address at publication time and
+                    # choose again if it was taken meanwhile, unless this draft's
+                    # own publication already reached the website.
+                    # Purpose: Clean addresses without overwriting other articles.
+                    jobs_list = store.all("jobs")
+                    merged_here = any(
+                        j.get("draft_id") == key and j.get("merged") for j in jobs_list
+                    )
+                    taken = set(published_ids()) | {
+                        j["article_id"]
+                        for j in jobs_list
+                        if j.get("draft_id") != key and j["status"] not in TERMINAL
+                    }
+                    if not data["article_id"] or (
+                        data["article_id"] in taken and not merged_here
+                    ):
+                        data["article_id"] = new_id(data["title"], taken)
+                        data["date"] = now()
+                        store.save("drafts", key, draft)
                 article = Article(**data)
                 if not draft["image"]:
                     raise ValueError("Choose the article image before publishing.")

@@ -209,7 +209,7 @@ Helpful facts:
 
 ### Edit a published article
 
-**Manage articles → Published articles → Edit article**, make changes, **Publish article**. The web address and the original date stay the same. If a local draft of that article already exists, the Writer opens the draft so no work is lost. To start again from the published version: open the draft, **Discard local draft**, then **Refresh articles** and **Edit article** again.
+**Manage articles → Published articles → Edit article**, make changes, **Publish article**. The web address and the original date stay the same. (A new article's address is made from its title when first published, e.g. `/updates/my-article-title/`; `-2` is added only if that address is already used.) If a local draft of that article already exists, the Writer opens the draft so no work is lost. To start again from the published version: open the draft, **Discard local draft**, then **Refresh articles** and **Edit article** again.
 
 ### Remove and restore
 

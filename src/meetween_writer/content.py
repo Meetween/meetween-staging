@@ -6,7 +6,6 @@ import base64
 import io
 import re
 import unicodedata
-import uuid
 import warnings
 from datetime import datetime, timezone
 from urllib.parse import urlparse
@@ -18,7 +17,23 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, Field, field_validator
 
 ROOT = "content/english/updates"
-ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-[a-f0-9]{8}$")
+# An article identifier is its web address under /updates/: lowercase words
+# joined by hyphens. Older articles carry an eight-character suffix; both forms
+# remain valid so published addresses never change.
+ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MAX_ID_LENGTH = 80
+# Addresses already used by the site under /updates/.
+RESERVED_IDS = frozenset({"events", "page"})
+
+
+def valid_article_id(value: str) -> bool:
+    return (
+        bool(ID_PATTERN.fullmatch(value))
+        and len(value) <= MAX_ID_LENGTH
+        and value not in RESERVED_IDS
+    )
+
+
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
 
@@ -34,7 +49,7 @@ class Article(BaseModel):
     @field_validator("article_id")
     @classmethod
     def valid_id(cls, value):
-        if not ID_PATTERN.fullmatch(value):
+        if not valid_article_id(value):
             raise ValueError("Invalid article identifier.")
         return value
 
@@ -66,12 +81,21 @@ class Article(BaseModel):
         return value
 
 
-def new_id(title: str) -> str:
+def new_id(title: str, taken=frozenset()) -> str:
+    """Context: The identifier becomes the article's public web address.
+
+    What it does: Turn the title into lowercase words joined by hyphens, adding
+    -2, -3… only when that address is already used or reserved.
+    Purpose: Readable addresses such as /updates/lorem-ipsum/ that stay unique.
+    """
     slug = (
         unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
     )
     slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")[:65].rstrip("-") or "article"
-    return f"{slug}-{uuid.uuid4().hex[:8]}"
+    candidate, number = slug, 2
+    while candidate in taken or candidate in RESERVED_IDS:
+        candidate, number = f"{slug}-{number}", number + 1
+    return candidate
 
 
 def now() -> str:

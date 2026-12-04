@@ -108,7 +108,7 @@ def test_invalid_image_and_identifier():
         process_image(b"not an image")
     with pytest.raises(ValueError):
         allowed_paths("../escape")
-    assert new_id("À story about research!").startswith("a-story-about-research-")
+    assert new_id("À story about research!") == "a-story-about-research"
 
 
 def test_modified_markdown_rejected(article, image):
@@ -805,3 +805,85 @@ def test_invalid_fields_are_reported_in_plain_language(tmp_path):
     assert response.status_code == 400
     detail = response.json()["detail"]
     assert detail == "Title: Use plain text, without HTML or template commands."
+
+
+def test_article_addresses_are_clean_and_unique():
+    assert new_id("Lorem ipsum") == "lorem-ipsum"
+    assert new_id("Lorem ipsum", {"lorem-ipsum"}) == "lorem-ipsum-2"
+    assert new_id("Lorem ipsum", {"lorem-ipsum", "lorem-ipsum-2"}) == "lorem-ipsum-3"
+    # Addresses the site already uses under /updates/ are never assigned.
+    assert new_id("Events") == "events-2"
+    assert new_id("Page!") == "page-2"
+    assert new_id("???") == "article"
+
+
+def test_reserved_and_old_style_identifiers(article):
+    # Articles published with the earlier random suffix keep their address.
+    assert allowed_paths("lorem-ipsum-9f7b9d6a")
+    for reserved in ("events", "page"):
+        with pytest.raises(ValueError):
+            allowed_paths(reserved)
+    with pytest.raises(ValueError):
+        Article(**{**article.model_dump(), "article_id": "events"})
+
+
+def publish_new_draft(gh, tmp_path, title):
+    app = create_app(gh, tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        headers = {"X-Writer-Session": app.state.session_token}
+        client.get("/api/connection", headers=headers)
+        draft = client.post("/api/drafts/new", headers=headers).json()
+        client.put(
+            "/api/drafts/" + draft["id"],
+            headers=headers,
+            json={
+                "article": {
+                    "title": title,
+                    "description": "Intro",
+                    "image_alt": "A photo",
+                    "delta": {"ops": [{"insert": "Body\n"}]},
+                }
+            },
+        )
+        out = io.BytesIO()
+        Image.new("RGB", (40, 30), "red").save(out, format="PNG")
+        client.put(
+            f"/api/drafts/{draft['id']}/image",
+            headers={**headers, "Content-Type": "application/octet-stream"},
+            content=out.getvalue(),
+        )
+        return client.post("/api/publish/" + draft["id"], headers=headers).json()
+
+
+def test_publishing_assigns_a_clean_address(tmp_path):
+    job = publish_new_draft(FakeGitHub(), tmp_path, "Lorem ipsum")
+    assert job["article_id"] == "lorem-ipsum"
+
+
+def test_publishing_avoids_an_address_already_on_the_website(tmp_path):
+    gh = FakeGitHub()
+    gh.snapshots["base"][f"{ROOT}/lorem-ipsum/index.md"] = "x"
+    gh.snapshots["base"][f"{ROOT}/lorem-ipsum/image.webp"] = "y"
+    job = publish_new_draft(gh, tmp_path, "Lorem ipsum")
+    assert job["article_id"] == "lorem-ipsum-2"
+
+
+def test_diff_rejects_changes_to_reserved_pages(tmp_path):
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.email", "t@example.test")
+    git("config", "user.name", "Test")
+    target = tmp_path / ROOT / "events"
+    target.mkdir(parents=True)
+    (target / "index.md").write_text("old\n")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    (target / "index.md").write_text("changed\n")
+    git("commit", "-qam", "edit events")
+    with pytest.raises(ValueError):
+        validate_diff(tmp_path, base, git("rev-parse", "HEAD"))

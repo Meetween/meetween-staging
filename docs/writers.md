@@ -113,6 +113,10 @@ The automatic update is skipped if files in the folder were changed on this comp
 - **Files or launcher missing:** confirm that you cloned the version your technical contact supplied and are looking inside `meetween.github.io`.
 - **A writer is already running:** use its existing browser window, or stop its terminal with Control+C before opening another copy.
 
+## Practise in TEST mode
+
+To try the writer without affecting the real website, open **Start Writer (TEST).command** (macOS) or **Start Writer (TEST).bat** (Windows), or add `--test` to the launcher command. An orange **TEST MODE** bar appears, and articles are published to the test site (`https://www.meetween.eu/meetween-staging/`) instead of www.meetween.eu. TEST mode needs a separate invitation to the `Meetween/meetween-staging` repository. Use placeholder text and images only: the test site is public and is reset from time to time. TEST drafts and history are kept apart from real ones.
+
 ## Write and preview
 
 Choose **New article**, then fill in:
@@ -142,9 +146,9 @@ The status distinguishes checking, deploying and live. “Deploying” means the
 
 In **Manage articles**, open a published article to edit it. This creates a local draft. If you already have a draft of that article, it opens instead so your changes are preserved. To start again from the latest published article, discard the local draft, refresh the list and reopen the published article.
 
-Editing a title keeps the existing article address and original publication date. Publishing changes follows the same checks as a new article.
+A new article's web address is made from its title when you first publish it, for example `https://www.meetween.eu/updates/my-article-title/`. If that address is already used, `-2` (or `-3`, …) is added. Editing a title later keeps the existing address and original publication date, so shared links keep working. Publishing changes follows the same checks as a new article.
 
-**Discard local draft** removes only unsent changes. **Remove published article** removes the article from the website after confirmation and deployment. In **Publication history**, a completed removal has a **Restore article** button. Its original published files are saved on the computer that performed the removal. GitHub history also retains the files; a maintainer can restore them if local application data is lost.
+**Discard local draft** removes only unsent changes. **Remove published article** removes the article from the website after confirmation and deployment. Removed articles remain readable in the public GitHub history, so never publish anything that must stay private. In **Publication history**, a completed removal has a **Restore article** button. Its original published files are saved on the computer that performed the removal. GitHub history also retains the files; a maintainer can restore them if local application data is lost.
 
 ## When something goes wrong
 

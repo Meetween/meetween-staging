@@ -1,0 +1,7 @@
+{{- /* The test site must never be indexed; the live site allows everything. */ -}}
+User-agent: *
+{{ if site.Params.staging -}}
+Disallow: /
+{{- else -}}
+Disallow:
+{{- end }}

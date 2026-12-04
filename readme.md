@@ -34,7 +34,7 @@ bash meetween.github.io/scripts/start-writer.sh
 
 5. Keep the terminal open. When the editor opens, click **Connect to GitHub** and follow the browser sign-in.
 
-For later sessions, run only the launcher command from the folder where you cloned the repository. The launcher updates the writer automatically. You can also open **Start Writer.command** (macOS) or **Start Writer.bat** (Windows) inside the repository folder.
+For later sessions, run only the launcher command from the folder where you cloned the repository. The launcher updates the writer automatically. To practise without touching the real website, use **Start Writer (TEST)** instead: it publishes to the test site. You can also open **Start Writer.command** (macOS) or **Start Writer.bat** (Windows) inside the repository folder.
 
 The [beginner guide](docs/writers.md) explains how to open a terminal, find your cloned folder, update the application, sign in and recover from errors. No administrator password is needed by the writer launcher; installing Git or using a managed work computer may require IT help.
 
@@ -49,7 +49,8 @@ The [beginner guide](docs/writers.md) explains how to open a terminal, find your
 - **Write articles:** open **Start Writer.command** (macOS) or **Start Writer.bat** (Windows); no additional hosting or database.
 - **Validate content:** `uv run meetween-validate`.
 - **Test the writer:** `uv sync --locked --group dev`, then `uv run pytest`.
-- **Deploy:** merge a checked change into `main`; the existing GitHub Actions workflow deploys to GitHub Pages. Feature branches do not automatically deploy.
+- **Try a change on the test site:** `scripts/deploy-staging.sh <branch>` deploys any branch to the test site (`Meetween/meetween-staging`).
+- **Deploy:** open a pull request to `main`; once `writer-validation` passes, merge it and GitHub Actions deploys to GitHub Pages.
 
 ## Documentation map
 

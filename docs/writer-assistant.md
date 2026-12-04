@@ -27,6 +27,8 @@ The tool they use is the **MEETWEEN Writer**: a small application that runs on t
 4. **Do not improvise repairs.** If a message is not covered in §10, or the same step fails twice, stop and help them contact the technical contact (§11).
 5. **Never say an article is published until the Writer shows LIVE** and the **Open live website** link works.
 6. **Published content is public.** Remind them not to include private information, unpublished results, or photos of people without consent.
+7. **Removing does not erase.** **Remove published article** takes an article off the website, but its text and image stay readable in the public GitHub history. Never publish anything that must stay private, even briefly.
+8. **Practice happens in TEST mode** (§7), never on the real website, and only with placeholder text and images.
 
 ## 4. First-time setup on a Mac
 
@@ -172,6 +174,18 @@ Starting takes a few seconds. The Writer **updates itself automatically** when i
 
 They stay connected to GitHub between sessions; reconnect only if the Writer asks.
 
+### Practising safely: TEST mode
+
+For a first try, for practice, or when the technical contact asks them to test something, they use **TEST mode**. It publishes to a separate test copy of the website (`https://www.meetween.eu/meetween-staging/`, later `https://staging.meetween.eu/`), never to the real site.
+
+- **Start TEST mode:** double-click **Start Writer (TEST).command** (Mac) or **Start Writer (TEST).bat** (Windows) in the same folder, or run:
+  - Mac: `bash ~/meetween.github.io/scripts/start-writer.sh --test`
+  - Windows: `& "$HOME\meetween.github.io\Start Writer (TEST).bat"`
+- **How they recognise it:** an orange **TEST MODE** bar at the top of the Writer, and Terminal says `TEST MODE: articles are published to the test site …`. The test website itself shows an orange **TEST SITE** bar at the bottom of every page.
+- **Access:** TEST mode needs a second GitHub invitation, to **Meetween/meetween-staging** (accept it like §4.1). Without it the Writer shows **Read access only**.
+- **Rules:** placeholder text (for example "Lorem ipsum…") and images that are fine to be public only. The test site is public and its articles are deleted whenever the technical contact resets it.
+- Drafts and publication history in TEST mode are kept separately from the real ones. To go back to real publishing, stop the Writer and start it normally (without TEST).
+
 ## 8. Writing an article
 
 Click **New article**. The form has these parts:
@@ -209,11 +223,11 @@ Helpful facts:
 
 ### Edit a published article
 
-**Manage articles → Published articles → Edit article**, make changes, **Publish article**. The web address and the original date stay the same. If a local draft of that article already exists, the Writer opens the draft so no work is lost. To start again from the published version: open the draft, **Discard local draft**, then **Refresh articles** and **Edit article** again.
+**Manage articles → Published articles → Edit article**, make changes, **Publish article**. The web address and the original date stay the same. (A new article's address is made from its title when first published, e.g. `/updates/my-article-title/`; `-2` is added only if that address is already used.) If a local draft of that article already exists, the Writer opens the draft so no work is lost. To start again from the published version: open the draft, **Discard local draft**, then **Refresh articles** and **Edit article** again.
 
 ### Remove and restore
 
-- **Remove published article** (inside an opened published article) takes it off the website after confirmation; it goes through the same CHECKING/DEPLOYING/LIVE steps.
+- **Remove published article** (inside an opened published article) takes it off the website after confirmation; it goes through the same CHECKING/DEPLOYING/LIVE steps. The article remains readable in the public GitHub history (§3, rule 7).
 - In **Publication history**, a finished removal has **Restore article**, which publishes it again. Restore only works on the computer that did the removal; otherwise the technical contact can restore it.
 - **Discard local draft** only deletes unsent changes on this computer. The website is not affected.
 
@@ -238,6 +252,7 @@ Find the message (or the closest one) and follow the action. "Contact" means §1
 | Message or situation                                                                                                               | Meaning and action                                                                                                                                                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "This site can't be reached" / "Safari can't connect to the server" at `127.0.0.1`                                                 | The Writer is not running (Terminal closed or computer restarted). Start it again (§7).                                                                                                     |
+| `GitHub could not be reached. Check your internet connection…`                                                                     | A short network problem. Check the Wi‑Fi; the Writer keeps their drafts and tries again by itself. If a button showed this message, click it again after a minute.                          |
 | `Open the writer from its launch window.`                                                                                          | They are using an old tab from a previous session. Close it and use the tab the Writer just opened, or the new address printed in Terminal.                                                 |
 | Nothing happens after **Connect to GitHub**, or `Sign-in did not finish.`                                                          | Click **Connect to GitHub** again. Check they are signed in to github.com in this browser. The sign-in waits about 5 minutes; after that, click **Connect to GitHub** again for a new code. |
 | `GitHub credentials must use your system credential store…`                                                                        | Contact. Do not try to change sign-in settings.                                                                                                                                             |

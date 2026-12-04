@@ -12,6 +12,9 @@ from collections import OrderedDict
 
 REPOSITORY = "Meetween/meetween.github.io"
 SITE = "https://www.meetween.eu"
+# Test copy of the website; the Writer's --test option publishes here.
+STAGING_REPOSITORY = "Meetween/meetween-staging"
+STAGING_SITE = "https://www.meetween.eu/meetween-staging"
 
 
 class GitHubError(RuntimeError):
@@ -27,10 +30,15 @@ class TransientGitHubError(GitHubError):
 # Purpose: Publication retries these automatically instead of stopping.
 TRANSIENT = re.compile(
     r"HTTP 5\d\d|rate limit|timeout|timed out|connection (?:refused|reset)"
-    r"|no such host|dial tcp|EOF|network is unreachable|TLS handshake",
+    r"|no such host|dial tcp|EOF|network is unreachable|TLS handshake"
+    r"|error connecting to|check your internet connection",
     re.IGNORECASE,
 )
 BLOB_CACHE_BYTES = 64 * 1024 * 1024
+OFFLINE = (
+    "GitHub could not be reached. Check your internet connection; "
+    "the Writer will try again by itself."
+)
 
 
 class GitHub:
@@ -105,7 +113,14 @@ class GitHub:
         )
         accounts = status.get("hosts", {}).get("github.com", [])
         active = next((a for a in accounts if a.get("active")), None)
-        if not active or active.get("state") != "success":
+        if not active:
+            raise GitHubError("Connect to GitHub to start publishing.")
+        if active.get("state") != "success":
+            # gh checks the saved sign-in online; a network failure is not a
+            # signed-out account, so it must not send the writer to sign in again.
+            details = " ".join(str(v) for v in active.values())
+            if active.get("state") == "timeout" or TRANSIENT.search(details):
+                raise TransientGitHubError(OFFLINE)
             raise GitHubError("Connect to GitHub to start publishing.")
         # gh stores the token in hosts.yml when a system credential store is unavailable.
         if active.get("tokenSource") != "keyring":
@@ -119,6 +134,18 @@ class GitHub:
             "can_publish": repo.get("permissions", {}).get("push", False),
             "repository": self.repository,
         }
+
+    def pages_url(self, fallback):
+        """Context: The test site's address changes when it gets its own domain.
+
+        What it does: Ask GitHub Pages for the repository's current site address.
+        Purpose: Links to published test articles stay correct without a release.
+        """
+        try:
+            url = (self.api(f"{self.prefix}/pages") or {}).get("html_url")
+        except (GitHubError, OSError, ValueError):
+            url = None
+        return (url or fallback).rstrip("/")
 
     def head(self):
         return self.api(f"{self.prefix}/git/ref/heads/main")["object"]["sha"]

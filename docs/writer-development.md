@@ -78,3 +78,20 @@ The Windows batch file uses a process-scoped PowerShell execution-policy overrid
 ## Launcher updates
 
 Both launchers run `git pull --ff-only origin main` before starting, then restart themselves if anything changed. They skip the update (and say so) when the folder is not a Git clone, the checkout is not on `main`, tracked files have local changes, or the network is unavailable. Maintainers working on another branch are therefore never updated behind their back. The bash launchers keep all logic inside a function or block that is fully read before execution, and `Start Writer.bat` wraps its commands in one parenthesised block, so an update that rewrites a launcher while it runs is safe. `.gitattributes` keeps `.bat` files in CRLF and shell launchers in LF.
+
+## Staging (test site) and the change process
+
+**Two repositories, one codebase.** `Meetween/meetween.github.io` is the live site (www.meetween.eu). `Meetween/meetween-staging` is a public test copy served at `https://www.meetween.eu/meetween-staging/` (because the organization's Pages domain is www.meetween.eu) until a `staging` CNAME to `meetween.github.io` exists at the DNS provider (Hover); then set its Pages custom domain to `staging.meetween.eu`. Its Pages settings must use **GitHub Actions** as the source and **Enforce HTTPS** (otherwise the build's base URL is `http://` and browsers block the styles on the https site). Writers and testers use placeholder content only; staging content is disposable.
+
+**How staging differs.** `hugo.yml` copies `config-staging.toml` to `config/production/hugo.toml` when it runs outside the production repository. The build stays a _production_ build (PurgeCSS, fingerprinting and minification identical to the live site, which a Hugo `staging` environment would not give with this theme), with these overrides: `params.staging = true` (TEST SITE bar and `noindex` from `layouts/partials/basic-seo.html`, `Disallow: /` from `layouts/robots.txt`) and an empty `google_tag_manager` (no analytics). Never commit a `config/production/` directory: it would apply to the live site.
+
+**Writer TEST mode.** `--test` (or the `Start Writer (TEST)` launchers) targets the staging repository; the site address comes from the staging repository's Pages settings, so a later custom domain needs no release. Local drafts, jobs and the launch lock are separate per repository. Testers need write access to the staging repository (direct invitation; writers are outside collaborators, not organization members, so they gain no access to other Meetween repositories).
+
+**Change process for code, design and configuration:**
+
+1. Work on a branch.
+2. `scripts/deploy-staging.sh <branch>` force-pushes that commit to staging `main` (your own SSH/HTTPS sign-in; pushing workflow files needs SSH or a token with the `workflow` scope). It resets staging, including test articles.
+3. Check the test site and, where relevant, the Writer in TEST mode.
+4. Open a pull request to production `main`; `writer-validation` must pass (and `writer-windows` runs when writer files change). Merge.
+
+**Protection of production `main` (ruleset).** Changes require a pull request (no approvals, so the Writer can merge its own article requests) and a passing `writer-validation` check on an up-to-date branch; force pushes and deletion are blocked. Organization owners and repository admins can bypass in an emergency; GitHub records every bypass. Staging has no rules: it is a sandbox that `deploy-staging.sh` overwrites.

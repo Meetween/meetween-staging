@@ -13,11 +13,11 @@ jobs:
     env:
       HUGO_VERSION: 0.123.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: recursive
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.9.3"
           python-version: "3.12"
@@ -25,7 +25,7 @@ jobs:
       - run: uv run meetween-check-secrets
       - run: uv run pytest
       - name: Check macOS launcher syntax
-        run: bash -n scripts/start-writer.sh "Start Writer.command"
+        run: bash -n scripts/start-writer.sh scripts/deploy-staging.sh "Start Writer.command" "Start Writer (TEST).command"
       - name: Validate articles
         run: uv run meetween-validate
       - name: Enforce writer publication boundaries
@@ -34,9 +34,9 @@ jobs:
           WRITER_BASE: ${{ github.event.pull_request.base.sha }}
           WRITER_HEAD: ${{ github.event.pull_request.head.sha }}
         run: uv run meetween-validate --writer-base "$WRITER_BASE" --writer-head "$WRITER_HEAD"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
       - name: Install Hugo
         run: |

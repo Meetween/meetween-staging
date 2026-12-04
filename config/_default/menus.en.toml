@@ -3,7 +3,7 @@
 # main menu
 [[main]]
 name = "Home"
-url = "/"
+pageRef = "/"
 weight = 1
 
 [[main]]

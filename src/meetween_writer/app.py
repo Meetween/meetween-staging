@@ -34,7 +34,7 @@ from .content import (
     render_body,
 )
 from .github import GitHub, GitHubError, TransientGitHubError
-from .publishing import Publisher, allowed_paths
+from .publishing import TERMINAL, Publisher, allowed_paths
 from .storage import Store
 
 STATIC = Path(__file__).parent / "static"
@@ -78,7 +78,7 @@ def device_code(line):
     return match[0] if match else None
 
 
-def create_app(github=None, data_root=None):
+def create_app(github=None, data_root=None, test=False):
     """Context: Writers interact through a browser on their own computer.
 
     What it does: Serve the editor and its account-specific draft/publication actions.
@@ -110,6 +110,14 @@ def create_app(github=None, data_root=None):
         state["identity"] = identity
         return identity
 
+    def published_ids():
+        prefix = ROOT + "/"
+        return {
+            path[len(prefix) :].split("/")[0]
+            for path in gh.tree(gh.head())
+            if path.startswith(prefix) and path.count("/") > prefix.count("/")
+        }
+
     def resources():
         if not state["identity"]:
             raise ValueError("Connect your GitHub account first.")
@@ -139,6 +147,7 @@ def create_app(github=None, data_root=None):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.session_token = token
+    app.state.gh = gh
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"]
     )
@@ -192,10 +201,43 @@ def create_app(github=None, data_root=None):
     @app.get("/api/connection")
     def connection():
         try:
-            return {"connected": True, **connect(), "auth": state["auth"]}
+            return {
+                "connected": True,
+                **connect(),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
+        except TransientGitHubError as exc:
+            # Context: Wi-Fi drops briefly while the page checks the connection.
+            # What it does: Keep the account already confirmed in this session.
+            # Purpose: A short network problem never looks like being signed out.
+            if state["identity"]:
+                return {
+                    "connected": True,
+                    **state["identity"],
+                    "auth": state["auth"],
+                    "test": test,
+                    "site": getattr(gh, "site", ""),
+                    "warning": str(exc),
+                }
+            return {
+                "connected": False,
+                "offline": True,
+                "message": str(exc),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
         except (GitHubError, FileNotFoundError, subprocess.TimeoutExpired) as exc:
             state["identity"] = None
-            return {"connected": False, "message": str(exc), "auth": state["auth"]}
+            return {
+                "connected": False,
+                "message": str(exc),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
 
     @app.post("/api/connect")
     def login():
@@ -440,10 +482,28 @@ def create_app(github=None, data_root=None):
                         return public_job(job)
                     raise ValueError("Draft not found.")
                 data = draft["article"]
-                if not data["article_id"]:
-                    data["article_id"] = new_id(data["title"])
-                    data["date"] = now()
-                    store.save("drafts", key, draft)
+                if not draft["baseline"]:
+                    # Context: A new article's address must not collide with a
+                    # published article or another publication in progress.
+                    # What it does: Choose the address at publication time and
+                    # choose again if it was taken meanwhile, unless this draft's
+                    # own publication already reached the website.
+                    # Purpose: Clean addresses without overwriting other articles.
+                    jobs_list = store.all("jobs")
+                    merged_here = any(
+                        j.get("draft_id") == key and j.get("merged") for j in jobs_list
+                    )
+                    taken = set(published_ids()) | {
+                        j["article_id"]
+                        for j in jobs_list
+                        if j.get("draft_id") != key and j["status"] not in TERMINAL
+                    }
+                    if not data["article_id"] or (
+                        data["article_id"] in taken and not merged_here
+                    ):
+                        data["article_id"] = new_id(data["title"], taken)
+                        data["date"] = now()
+                        store.save("drafts", key, draft)
                 article = Article(**data)
                 if not draft["image"]:
                     raise ValueError("Choose the article image before publishing.")

@@ -958,3 +958,62 @@ def test_connection_reports_test_mode(tmp_path):
             status = client.get("/api/connection", headers=headers).json()
         assert status["test"] is test
         assert status["site"] == "https://example.test"
+
+
+def test_network_blip_keeps_the_confirmed_account(tmp_path):
+    from meetween_writer.github import OFFLINE
+
+    gh = FakeGitHub()
+    app = create_app(gh, tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        headers = {"X-Writer-Session": app.state.session_token}
+        assert client.get("/api/connection", headers=headers).json()["connected"]
+        gh.identity = lambda: (_ for _ in ()).throw(TransientGitHubError(OFFLINE))
+        status = client.get("/api/connection", headers=headers).json()
+        assert status["connected"] and status["login"] == "writer"
+        assert status["warning"] == OFFLINE
+        # Drafts stay usable during the blip.
+        assert client.get("/api/drafts", headers=headers).status_code == 200
+
+
+def test_network_blip_before_sign_in_is_not_reported_as_signed_out(tmp_path):
+    from meetween_writer.github import OFFLINE
+
+    gh = FakeGitHub()
+    gh.identity = lambda: (_ for _ in ()).throw(TransientGitHubError(OFFLINE))
+    app = create_app(gh, tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        headers = {"X-Writer-Session": app.state.session_token}
+        status = client.get("/api/connection", headers=headers).json()
+    assert not status["connected"] and status["offline"]
+    assert "could not be reached" in status["message"]
+
+
+def test_cli_offline_sign_in_check_is_temporary():
+    from meetween_writer.github import GitHub
+
+    gh = GitHub()
+    gh.command = lambda args, payload=None: {
+        "hosts": {
+            "github.com": [
+                {
+                    "active": True,
+                    "state": "error",
+                    "error": "error connecting to api.github.com",
+                    "tokenSource": "keyring",
+                }
+            ]
+        }
+    }
+    with pytest.raises(TransientGitHubError):
+        gh.identity()
+    gh.command = lambda args, payload=None: {
+        "hosts": {
+            "github.com": [
+                {"active": True, "state": "error", "error": "bad credentials"}
+            ]
+        }
+    }
+    with pytest.raises(GitHubError, match="Connect to GitHub") as exc:
+        gh.identity()
+    assert not isinstance(exc.value, TransientGitHubError)

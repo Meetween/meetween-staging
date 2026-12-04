@@ -208,6 +208,27 @@ def create_app(github=None, data_root=None, test=False):
                 "test": test,
                 "site": getattr(gh, "site", ""),
             }
+        except TransientGitHubError as exc:
+            # Context: Wi-Fi drops briefly while the page checks the connection.
+            # What it does: Keep the account already confirmed in this session.
+            # Purpose: A short network problem never looks like being signed out.
+            if state["identity"]:
+                return {
+                    "connected": True,
+                    **state["identity"],
+                    "auth": state["auth"],
+                    "test": test,
+                    "site": getattr(gh, "site", ""),
+                    "warning": str(exc),
+                }
+            return {
+                "connected": False,
+                "offline": True,
+                "message": str(exc),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
         except (GitHubError, FileNotFoundError, subprocess.TimeoutExpired) as exc:
             state["identity"] = None
             return {

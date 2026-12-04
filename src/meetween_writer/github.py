@@ -35,6 +35,10 @@ TRANSIENT = re.compile(
     re.IGNORECASE,
 )
 BLOB_CACHE_BYTES = 64 * 1024 * 1024
+OFFLINE = (
+    "GitHub could not be reached. Check your internet connection; "
+    "the Writer will try again by itself."
+)
 
 
 class GitHub:
@@ -109,7 +113,14 @@ class GitHub:
         )
         accounts = status.get("hosts", {}).get("github.com", [])
         active = next((a for a in accounts if a.get("active")), None)
-        if not active or active.get("state") != "success":
+        if not active:
+            raise GitHubError("Connect to GitHub to start publishing.")
+        if active.get("state") != "success":
+            # gh checks the saved sign-in online; a network failure is not a
+            # signed-out account, so it must not send the writer to sign in again.
+            details = " ".join(str(v) for v in active.values())
+            if active.get("state") == "timeout" or TRANSIENT.search(details):
+                raise TransientGitHubError(OFFLINE)
             raise GitHubError("Connect to GitHub to start publishing.")
         # gh stores the token in hosts.yml when a system credential store is unavailable.
         if active.get("tokenSource") != "keyring":

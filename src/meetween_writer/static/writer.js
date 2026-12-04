@@ -259,6 +259,7 @@ async function connection() {
   $("connect").disabled = status.auth.running;
   if (connected && !status.can_publish)
     notice("Ask a repository administrator to give your account write access.");
+  if (status.warning) notice(status.warning, true);
   return connected;
 }
 function confirmAction(title, copy, label) {

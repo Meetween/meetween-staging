@@ -78,7 +78,7 @@ def device_code(line):
     return match[0] if match else None
 
 
-def create_app(github=None, data_root=None):
+def create_app(github=None, data_root=None, test=False):
     """Context: Writers interact through a browser on their own computer.
 
     What it does: Serve the editor and its account-specific draft/publication actions.
@@ -147,6 +147,7 @@ def create_app(github=None, data_root=None):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.session_token = token
+    app.state.gh = gh
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"]
     )
@@ -200,10 +201,22 @@ def create_app(github=None, data_root=None):
     @app.get("/api/connection")
     def connection():
         try:
-            return {"connected": True, **connect(), "auth": state["auth"]}
+            return {
+                "connected": True,
+                **connect(),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
         except (GitHubError, FileNotFoundError, subprocess.TimeoutExpired) as exc:
             state["identity"] = None
-            return {"connected": False, "message": str(exc), "auth": state["auth"]}
+            return {
+                "connected": False,
+                "message": str(exc),
+                "auth": state["auth"],
+                "test": test,
+                "site": getattr(gh, "site", ""),
+            }
 
     @app.post("/api/connect")
     def login():

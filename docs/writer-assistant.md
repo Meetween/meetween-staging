@@ -27,6 +27,8 @@ The tool they use is the **MEETWEEN Writer**: a small application that runs on t
 4. **Do not improvise repairs.** If a message is not covered in §10, or the same step fails twice, stop and help them contact the technical contact (§11).
 5. **Never say an article is published until the Writer shows LIVE** and the **Open live website** link works.
 6. **Published content is public.** Remind them not to include private information, unpublished results, or photos of people without consent.
+7. **Removing does not erase.** **Remove published article** takes an article off the website, but its text and image stay readable in the public GitHub history. Never publish anything that must stay private, even briefly.
+8. **Practice happens in TEST mode** (§7), never on the real website, and only with placeholder text and images.
 
 ## 4. First-time setup on a Mac
 
@@ -172,6 +174,18 @@ Starting takes a few seconds. The Writer **updates itself automatically** when i
 
 They stay connected to GitHub between sessions; reconnect only if the Writer asks.
 
+### Practising safely: TEST mode
+
+For a first try, for practice, or when the technical contact asks them to test something, they use **TEST mode**. It publishes to a separate test copy of the website (`https://www.meetween.eu/meetween-staging/`, later `https://staging.meetween.eu/`), never to the real site.
+
+- **Start TEST mode:** double-click **Start Writer (TEST).command** (Mac) or **Start Writer (TEST).bat** (Windows) in the same folder, or run:
+  - Mac: `bash ~/meetween.github.io/scripts/start-writer.sh --test`
+  - Windows: `& "$HOME\meetween.github.io\Start Writer (TEST).bat"`
+- **How they recognise it:** an orange **TEST MODE** bar at the top of the Writer, and Terminal says `TEST MODE: articles are published to the test site …`. The test website itself shows an orange **TEST SITE** bar at the bottom of every page.
+- **Access:** TEST mode needs a second GitHub invitation, to **Meetween/meetween-staging** (accept it like §4.1). Without it the Writer shows **Read access only**.
+- **Rules:** placeholder text (for example "Lorem ipsum…") and images that are fine to be public only. The test site is public and its articles are deleted whenever the technical contact resets it.
+- Drafts and publication history in TEST mode are kept separately from the real ones. To go back to real publishing, stop the Writer and start it normally (without TEST).
+
 ## 8. Writing an article
 
 Click **New article**. The form has these parts:
@@ -213,7 +227,7 @@ Helpful facts:
 
 ### Remove and restore
 
-- **Remove published article** (inside an opened published article) takes it off the website after confirmation; it goes through the same CHECKING/DEPLOYING/LIVE steps.
+- **Remove published article** (inside an opened published article) takes it off the website after confirmation; it goes through the same CHECKING/DEPLOYING/LIVE steps. The article remains readable in the public GitHub history (§3, rule 7).
 - In **Publication history**, a finished removal has **Restore article**, which publishes it again. Restore only works on the computer that did the removal; otherwise the technical contact can restore it.
 - **Discard local draft** only deletes unsent changes on this computer. The website is not affected.
 

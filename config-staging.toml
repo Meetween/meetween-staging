@@ -1,0 +1,12 @@
+# Context: The staging repository (Meetween/meetween-staging) builds the same
+# code as the live website.
+# What it does: Layered on top of the normal configuration by hugo.yml when the
+# build does not run in the production repository.
+# Purpose: The test site behaves exactly like production (same CSS and asset
+# pipeline) but is marked as a test site, hidden from search engines and
+# excluded from analytics.
+enableRobotsTXT = true
+
+[params]
+staging = true
+google_tag_manager = ""

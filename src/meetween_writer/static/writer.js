@@ -11,7 +11,9 @@ let draft = null,
   writeRevision = 0,
   savedRevision = 0,
   authTimer = null,
-  authRunning = false;
+  authRunning = false,
+  testMode = false,
+  siteAddress = "";
 const editor = new Quill("#body", {
   theme: "snow",
   formats: ["header", "bold", "italic", "link", "list"],
@@ -233,6 +235,15 @@ async function connection() {
   const status = await api("connection");
   connected = status.connected;
   authRunning = status.auth.running;
+  testMode = Boolean(status.test);
+  siteAddress = status.site || "";
+  $("test-banner").hidden = !testMode;
+  document.title = testMode ? "MEETWEEN Writer (TEST)" : "MEETWEEN Writer";
+  $("confirm-note").textContent = testMode
+    ? "This publishes to the test site (" +
+      siteAddress +
+      "). Test content is public too, so use placeholder material only."
+    : "This publishes changes to the public website repository and starts deployment. Local drafts are not uploaded until you confirm.";
   $("onboarding").hidden = connected;
   $("workspace").hidden = !connected;
   $("connection").textContent = connected
@@ -447,7 +458,11 @@ $("article-form").onsubmit = action(async (event) => {
     if (
       !(await confirmAction(
         "Publish this article?",
-        "“" + title + "” will appear publicly in MEETWEEN Updates.",
+        testMode
+          ? "“" +
+              title +
+              "” will appear on the TEST site, not on www.meetween.eu."
+          : "“" + title + "” will appear publicly in MEETWEEN Updates.",
         "Publish article",
       ))
     )

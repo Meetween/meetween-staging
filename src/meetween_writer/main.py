@@ -12,7 +12,7 @@ from filelock import FileLock, Timeout
 from platformdirs import user_cache_path
 
 from .app import create_app
-from .github import REPOSITORY, GitHub
+from .github import REPOSITORY, STAGING_REPOSITORY, STAGING_SITE, GitHub
 
 
 def main():
@@ -25,16 +25,23 @@ def main():
         help="Print the local address without opening a browser.",
     )
     parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Publish to the MEETWEEN test site instead of the real website.",
+    )
+    parser.add_argument(
         "--repository",
-        default=REPOSITORY,
+        default=None,
         help="Maintainer option: use a disposable repository for publication testing.",
     )
     parser.add_argument(
         "--site-url",
-        default="https://www.meetween.eu",
+        default=None,
         help="Public site address for the selected repository.",
     )
     args = parser.parse_args()
+    test = args.test or args.repository == STAGING_REPOSITORY
+    args.repository = args.repository or (STAGING_REPOSITORY if test else REPOSITORY)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository):
         parser.error("Repository must have the form owner/name.")
     cache = user_cache_path("meetween-writer", "Meetween", ensure_exists=True)
@@ -47,11 +54,18 @@ def main():
             message="A writer for this repository is already running. Use its browser window, or stop its terminal before launching another.\n"
         )
     gh = GitHub(args.repository)
-    gh.site = args.site_url.rstrip("/")
+    if args.site_url:
+        gh.site = args.site_url.rstrip("/")
+    elif test:
+        gh.site = gh.pages_url(STAGING_SITE)
+    else:
+        gh.site = "https://www.meetween.eu"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
+    if test:
+        print(f"TEST MODE: articles are published to the test site {gh.site}")
     print(
         f"Open MEETWEEN Writer: {url}\nKeep this terminal open. Press Ctrl+C to stop. Drafts are saved locally.",
         flush=True,
@@ -61,7 +75,9 @@ def main():
         timer.daemon = True
         timer.start()
     try:
-        uvicorn.run(create_app(gh), host="127.0.0.1", port=port, access_log=False)
+        uvicorn.run(
+            create_app(gh, test=test), host="127.0.0.1", port=port, access_log=False
+        )
     finally:
         lock.release()
 

@@ -118,3 +118,19 @@ test('pasted headings and list styles are mapped to supported formats',async t=>
  const headers=drafts.get('1').article.delta.ops.filter(op=>op.attributes&&op.attributes.header).map(op=>op.attributes.header);
  assert.deepEqual(headers,[2,3]);
 });
+
+test('normal mode has no TEST banner and the usual publish wording',async t=>{
+ const {w}=await harness(t);const $=id=>w.document.getElementById(id);
+ assert.equal($('test-banner').hidden,true);assert.equal(w.document.title,'MEETWEEN Writer');
+});
+
+test('TEST mode shows a banner and names the test site when publishing',async t=>{
+ const connection={connected:true,login:'writer',can_publish:true,repository:'Meetween/meetween-staging',auth:{running:false},test:true,site:'https://www.meetween.eu/meetween-staging'};
+ const {w}=await harness(t,{connection});const $=id=>w.document.getElementById(id);
+ assert.equal($('test-banner').hidden,false);assert.equal(w.document.title,'MEETWEEN Writer (TEST)');
+ assert.match($('confirm-note').textContent,/meetween-staging/);
+ await $('new').onclick();input(w,'title','Placeholder story');
+ const pending=$('article-form').onsubmit(new w.Event('submit',{cancelable:true}));await settle();
+ assert.match($('confirm-copy').textContent,/TEST site/);
+ $('confirm-dialog').close('cancel');await pending;
+});

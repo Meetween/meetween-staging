@@ -12,6 +12,9 @@ from collections import OrderedDict
 
 REPOSITORY = "Meetween/meetween.github.io"
 SITE = "https://www.meetween.eu"
+# Test copy of the website; the Writer's --test option publishes here.
+STAGING_REPOSITORY = "Meetween/meetween-staging"
+STAGING_SITE = "https://www.meetween.eu/meetween-staging"
 
 
 class GitHubError(RuntimeError):
@@ -119,6 +122,18 @@ class GitHub:
             "can_publish": repo.get("permissions", {}).get("push", False),
             "repository": self.repository,
         }
+
+    def pages_url(self, fallback):
+        """Context: The test site's address changes when it gets its own domain.
+
+        What it does: Ask GitHub Pages for the repository's current site address.
+        Purpose: Links to published test articles stay correct without a release.
+        """
+        try:
+            url = (self.api(f"{self.prefix}/pages") or {}).get("html_url")
+        except (GitHubError, OSError, ValueError):
+            url = None
+        return (url or fallback).rstrip("/")
 
     def head(self):
         return self.api(f"{self.prefix}/git/ref/heads/main")["object"]["sha"]

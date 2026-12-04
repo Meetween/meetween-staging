@@ -275,3 +275,13 @@ footer {
   margin: 0.25rem 0 0.75rem;
   user-select: all;
 }
+.test-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 0.7rem 1rem;
+  background: #c2410c;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}

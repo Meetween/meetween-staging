@@ -887,3 +887,67 @@ def test_diff_rejects_changes_to_reserved_pages(tmp_path):
     git("commit", "-qam", "edit events")
     with pytest.raises(ValueError):
         validate_diff(tmp_path, base, git("rev-parse", "HEAD"))
+
+
+def run_main(monkeypatch, tmp_path, argv, pages=None):
+    """Run the launcher's main() without starting a server; return what it chose."""
+    from meetween_writer import main as launcher
+
+    chosen = {}
+
+    class FakeCLI:
+        def __init__(self, repository):
+            chosen["repository"] = repository
+
+        def pages_url(self, fallback):
+            return (pages or fallback).rstrip("/")
+
+    def fake_run(app, **kwargs):
+        chosen["site"] = app.state.gh.site
+
+    monkeypatch.setattr(launcher, "GitHub", FakeCLI)
+    monkeypatch.setattr(launcher, "user_cache_path", lambda *a, **k: tmp_path)
+    monkeypatch.setattr(launcher.uvicorn, "run", fake_run)
+    monkeypatch.setattr("sys.argv", ["meetween-writer", "--no-browser", *argv])
+    launcher.main()
+    return chosen
+
+
+def test_launcher_targets_live_site_by_default(monkeypatch, tmp_path):
+    chosen = run_main(monkeypatch, tmp_path, [])
+    assert chosen == {
+        "repository": "Meetween/meetween.github.io",
+        "site": "https://www.meetween.eu",
+    }
+
+
+def test_launcher_test_mode_targets_staging(monkeypatch, tmp_path):
+    chosen = run_main(monkeypatch, tmp_path, ["--test"])
+    assert chosen == {
+        "repository": "Meetween/meetween-staging",
+        "site": "https://www.meetween.eu/meetween-staging",
+    }
+    chosen = run_main(
+        monkeypatch, tmp_path, ["--test"], pages="https://staging.meetween.eu/"
+    )
+    assert chosen["site"] == "https://staging.meetween.eu"
+
+
+def test_pages_url_falls_back_when_github_fails():
+    from meetween_writer.github import GitHub
+
+    gh = GitHub("Meetween/meetween-staging")
+    gh.api = lambda *a, **k: (_ for _ in ()).throw(GitHubError("HTTP 404"))
+    assert gh.pages_url("https://fallback.test/") == "https://fallback.test"
+    gh.api = lambda *a, **k: {"html_url": "https://staging.meetween.eu/"}
+    assert gh.pages_url("https://fallback.test") == "https://staging.meetween.eu"
+
+
+def test_connection_reports_test_mode(tmp_path):
+    for test in (False, True):
+        app = create_app(FakeGitHub(), tmp_path, test=test)
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            headers = {"X-Writer-Session": app.state.session_token}
+            status = client.get("/api/connection", headers=headers).json()
+        assert status["test"] is test
+        assert status["site"] == "https://example.test"

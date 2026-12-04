@@ -41,19 +41,29 @@ jobs:
       - name: Install Dart Sass
         run: sudo snap install dart-sass
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v4
-      - uses: actions/setup-node@v4
+        uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
       - name: Install Node.js dependencies
         run: npm ci
+      # Context: The same code also deploys the test site from Meetween/meetween-staging.
+      # What it does: Outside the production repository, add config-staging.toml as the
+      # production-environment layer (marker, noindex, no analytics).
+      # Purpose: The test site uses the exact production build but cannot be mistaken
+      # for, indexed as, or counted as the real website.
+      - name: Mark test site builds
+        if: github.repository != 'Meetween/meetween.github.io'
+        run: |
+          mkdir -p config/production
+          cp config-staging.toml config/production/hugo.toml
       - name: Build with Hugo
         env:
           # For maximum backward compatibility with Hugo modules
@@ -68,7 +78,7 @@ jobs:
             --forceSyncStatic \
             --baseURL "${{ steps.pages.outputs.base_url }}/"
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./public
 
@@ -82,4 +92,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

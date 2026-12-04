@@ -11,6 +11,10 @@
     <script defer src="/assets/writer.js"></script>
   </head>
   <body>
+    <div id="test-banner" class="test-banner" role="note" hidden>
+      TEST MODE: articles go to the test site, not www.meetween.eu. Use
+      placeholder text and images only.
+    </div>
     <header>
       <div><strong>MEETWEEN</strong><span>Writer</span></div>
       <p id="connection">Checking your GitHub connection…</p>
@@ -144,7 +148,7 @@
         <form method="dialog">
           <h2 id="confirm-title">Publish this article?</h2>
           <p id="confirm-copy"></p>
-          <p>
+          <p id="confirm-note">
             This publishes changes to the public website repository and starts
             deployment. Local drafts are not uploaded until you confirm.
           </p>

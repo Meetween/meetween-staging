@@ -30,7 +30,8 @@ class TransientGitHubError(GitHubError):
 # Purpose: Publication retries these automatically instead of stopping.
 TRANSIENT = re.compile(
     r"HTTP 5\d\d|rate limit|timeout|timed out|connection (?:refused|reset)"
-    r"|no such host|dial tcp|EOF|network is unreachable|TLS handshake",
+    r"|no such host|dial tcp|EOF|network is unreachable|TLS handshake"
+    r"|error connecting to|check your internet connection",
     re.IGNORECASE,
 )
 BLOB_CACHE_BYTES = 64 * 1024 * 1024

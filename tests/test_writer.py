@@ -687,6 +687,13 @@ def test_cli_classifies_transient_failures(monkeypatch):
     run("dial tcp: lookup api.github.com: no such host")
     with pytest.raises(TransientGitHubError):
         gh.api("user")
+    # Exact gh wording seen during a real staging publication.
+    run(
+        "error connecting to api.github.com\n"
+        "check your internet connection or https://githubstatus.com"
+    )
+    with pytest.raises(TransientGitHubError):
+        gh.api("user")
     run("gh: Not Found (HTTP 404)")
     with pytest.raises(GitHubError) as exc:
         gh.api("user")
